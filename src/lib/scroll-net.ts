@@ -54,6 +54,7 @@ export const SCROLL_NET_SHADE = {
     ],
 } as const;
 
-// Inlined by the root layout inside <noscript>: without JavaScript nothing reveals a hidden ScrollSection, so this shows it as it is
-// Unlayered, so it outranks the Tailwind utilities that hide the section
-export const noScriptReveal = "<style>[data-hidden] { opacity: 1; translate: none; }</style>";
+// Inlined by the root layout inside <noscript>: without JavaScript nothing reveals a hidden ScrollReveal, so this shows every piece wearing an entrance as it is
+// Aimed at the entrances rather than [data-hidden], since a piece hides through an ancestor's attribute, and a blanket [data-hidden] * would also undo every dimmed logo and glow inside
+// Unlayered, so it outranks the reveal-* utilities that hide each piece
+export const noScriptReveal = "<style>:is(.reveal-rise, .reveal-from-left, .reveal-from-right) { opacity: 1; translate: none; }</style>";

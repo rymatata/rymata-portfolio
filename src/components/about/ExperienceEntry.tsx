@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/layout/ScrollNet";
 import { accentPhase } from "@/components/ui/AccentText";
 import { Spotlight } from "@/components/ui/Spotlight";
 import type { Experience } from "@/lib/data/about";
@@ -17,13 +18,19 @@ const markers = {
 
 // One Professional Experience row on grid-experience: heading and timeline pill, divider, then the highlights
 // Sizes come from the list's text-paragraph; every em token is px over 28 px text, so the row scales with it
+// Reveals on its own, as one part: the row is the ScrollReveal and stays put, so every piece in it starts from the moment its top crosses
+//   The divider's bar and marker rise in first; a stagger later (reveal-after) the heading slides in from the right and the highlights from the left, both opening out from the divider
+//   The slides travel the Experience distance (reveal-experience-slide), so they're tuned apart from every other entrance; the bar and marker rise the shared distance
 export function ExperienceEntry({ experience, last }: { experience: Experience; last: boolean }) {
     const marker = markers[last ? "end" : "next"];
     // An ongoing role's pill fills with the flowing accent, so a future current job gets it from its data alone
     const current = experience.timeline.endsWith("Present");
     return (
-        <li className="grid-experience">
-            <div className="flex flex-col items-end gap-experience-gap pt-experience-inset text-right">
+        <ScrollReveal
+            as="li"
+            className="grid-experience reveal-experience-slide"
+        >
+            <div className="flex flex-col items-end gap-experience-gap pt-experience-inset text-right reveal-from-right reveal-after">
                 <h3 className="flex flex-col whitespace-pre-line">
                     <span className="font-koulen">{experience.title}</span>
                     <span className="font-magra text-dark-gray">{experience.organization}</span>
@@ -43,12 +50,12 @@ export function ExperienceEntry({ experience, last }: { experience: Experience; 
             {/* Bar stretches down row 1 to the description's bottom; its marker hangs below it in row 2 */}
             <div
                 aria-hidden
-                className="relative isolate w-experience-bar justify-self-center rounded-full bg-dark-gray drop-shadow-elevation"
+                className="relative isolate w-experience-bar justify-self-center rounded-full bg-dark-gray drop-shadow-elevation reveal-rise"
             >
                 <Spotlight />
             </div>
 
-            <ul className="flex list-disc flex-col gap-experience-gap pt-experience-inset pl-experience-bullet font-reddit-sans italic">
+            <ul className="flex list-disc flex-col gap-experience-gap pt-experience-inset pl-experience-bullet font-reddit-sans italic reveal-from-left reveal-after">
                 {experience.highlights.map((highlight) => (
                     <li key={highlight}>{highlight}</li>
                 ))}
@@ -57,7 +64,7 @@ export function ExperienceEntry({ experience, last }: { experience: Experience; 
             {/* Marker wrapped as the spotlight's host, since an svg can't hold its light; block drops the inline baseline gap, so the wrapper is exactly the marker's height */}
             <div
                 aria-hidden
-                className="relative isolate col-start-2 row-start-2 mt-experience w-experience-marker justify-self-center drop-shadow-elevation"
+                className="relative isolate col-start-2 row-start-2 mt-experience w-experience-marker justify-self-center drop-shadow-elevation reveal-rise"
             >
                 <svg
                     viewBox={marker.viewBox}
@@ -67,6 +74,6 @@ export function ExperienceEntry({ experience, last }: { experience: Experience; 
                 </svg>
                 <Spotlight shape={marker} />
             </div>
-        </li>
+        </ScrollReveal>
     );
 }

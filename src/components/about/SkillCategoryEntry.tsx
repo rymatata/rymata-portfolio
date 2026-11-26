@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { ScrollReveal } from "@/components/layout/ScrollNet";
 import { SplitText } from "@/components/ui/SplitText";
 import { Spotlight } from "@/components/ui/Spotlight";
 import type { SkillCategory } from "@/lib/data/about";
@@ -14,13 +15,14 @@ const rowStart = ["", "col-start-6", "col-start-5", "col-start-4", "col-start-3"
 // Each logo mirrors the Education monogram: a col-span-2 cell of grid-about (here at 70% width), with its drop shadow (drop-shadow-logo, or drop-shadow-logo-glow when lit) resolving its em against text-degree
 // Lit logo: every logo rests dimmed except the active one, which grows, turns fully opaque, and swaps its black shadow for drop-shadow-logo-glow, easing between the two
 // The same active index drives the pill, so the lit logo stays on after the pointer leaves and always names the skill the pill shows
-// Name flip: each switch to a new skill flips its name in letter by letter through SplitText; first paint shows the plain name, so nothing flips on load
+// Name flip: each switch to a new skill flips its name in letter by letter through SplitText's flip; first paint shows the plain name, so nothing flips on load
+// Reveals on its own, as one part: the whole category is its ScrollReveal and rises in (reveal-rise) once its top reaches the line
 export function SkillCategoryEntry({ category }: { category: SkillCategory }) {
     const [active, setActive] = useState(0);
     const [switched, setSwitched] = useState(false);  // Latches on the first switch, so the flip only plays once the name has changed
     const name = category.skills[active]?.name ?? "";
     return (
-        <div>
+        <ScrollReveal className="reveal-rise">
             <h3 className="text-center font-koulen text-skill-category drop-shadow-elevation text-white">{category.title}</h3>
 
             <ul className="mt-skill-logos grid-about items-center text-degree">
@@ -54,8 +56,13 @@ export function SkillCategoryEntry({ category }: { category: SkillCategory }) {
                 className="relative isolate mx-auto mt-skill-name w-fit min-w-skill-name max-w-full rounded-full bg-dark-gray px-[calc(40em/64)] text-center font-koulen text-skill-name text-white drop-shadow-elevation text-shadow-skill-name"
             >
                 <Spotlight />
-                {switched ? <SplitText text={name} /> : name}
+                {switched ? (
+                    <SplitText
+                        text={name}
+                        effect="flip"
+                    />
+                ) : name}
             </p>
-        </div>
+        </ScrollReveal>
     );
 }

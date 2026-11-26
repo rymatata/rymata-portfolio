@@ -17,7 +17,7 @@ export function AboutIntro() {
             </Paragraph>
             <Paragraph>
                 My programming career began in 2020, when my high school friends and I established a
-                local organization known as Digital Civics. Our goal was to support our town’s community through
+                local organization known as Digital Civics. Our mission was to support our town’s community through
                 educating the youth on coding, hosting social events with other local organizations, and donating
                 computers to families in need of them. I worked as the <AccentText>lead web developer</AccentText> for
                 the organization’s website and taught courses on front-end development at our local library.

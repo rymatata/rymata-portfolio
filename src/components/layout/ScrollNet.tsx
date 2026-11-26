@@ -1,24 +1,54 @@
 "use client";
-import { createContext, useContext, useEffect, useId, useRef } from "react";
-import { useScrollSpy } from "@/lib/hooks/useScrollSpy";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useScrollSpy, type RevealOnScroll } from "@/lib/hooks/useScrollSpy";
 import { SCROLL_NET, SCROLL_NET_SHADE, scrollNetLayout, type ScrollNetLayout, type ScrollNetSection } from "@/lib/scroll-net";
 
-// The page's sections and the farthest one its scroll has reached; each ScrollSection reads it to tell whether it has been revealed yet
-const ScrollNetContext = createContext<{ sections: readonly ScrollNetSection[]; reached: number } | null>(null);
+// The page's sections, which each ScrollSection reads for its label, and the spy's reveal, which each ScrollReveal hands its element to
+const ScrollNetContext = createContext<{ sections: readonly ScrollNetSection[]; reveal: RevealOnScroll } | null>(null);
+
+// The enclosing ScrollSection's gate, which holds its parts back while its lead part (an About title) is still entering
+const ScrollGateContext = createContext<Gate | null>(null);
+
+// Holds a section's parts until its lead part's entrances finish
+//   hold : a lead part closes the gate as it registers; holding again changes nothing, so a ref attached twice is harmless
+//   open : the lead part's entrances have finished; runs every part queued so far, and every later one runs at once
+//   after : runs a part's reveal now unless the gate is held and still closed, otherwise queues it for open
+// A section with no lead never holds, so its parts reveal as soon as the scroll reaches them
+type Gate = { hold: () => void; open: () => void; after: (run: () => void) => void };
+function createGate(): Gate {
+    let held = false;
+    let opened = false;
+    const queued: (() => void)[] = [];
+    return {
+        hold: () => {
+            held = true;
+        },
+        open: () => {
+            opened = true;
+            queued.splice(0).forEach((run) => run());
+        },
+        after: (run) => {
+            if (held && !opened) queued.push(run);
+            else run();
+        },
+    };
+}
 
 // Site scrollbar for pages that scroll, standing in for the hidden native one: one column of the headshot net's dots, a point per section, each drifting in place
 // Fixed at the window's left center and as tall as the headshot net (h-scroll-net); the current section's point is lit, the rest rest dimmed (opacity-scroll-point)
-// Wraps the page, so each ScrollSection inside it stays hidden until the scroll first reaches it; a section's fade and its point's change share scroll-reveal's clock
+// Wraps the page, so each ScrollReveal inside it stays hidden until the scroll first brings it to the same line that lights the points; every entrance and every point's change share scroll-reveal's clock
 // Each point links to its section: a click glides there through html's scroll-behavior and moves focus into it, leaving the URL as it is
 //* sections must keep one identity across renders, like the page data it comes from
 export function ScrollNet({ sections, children }: { sections: readonly ScrollNetSection[]; children: React.ReactNode }) {
-    const { current, reached } = useScrollSpy(sections);
+    const { current, reveal } = useScrollSpy(sections);
     const svgRef = useRef<SVGSVGElement>(null);
     const shadeId = useId();
     const { width, top, spacing } = scrollNetLayout(sections.length);
     const { height, dotRadius, lineWidth } = SCROLL_NET;
     const home = (i: number) => top + i * spacing;
     const share = (length: number) => `${(length / height) * 100}%`;  // A viewBox length as a share of the box's height
+    // One value for the visit, so a point lighting re-renders no section or part
+    const context = useMemo(() => ({ sections, reveal }), [sections, reveal]);
 
     useEffect(() => {
         const svg = svgRef.current;
@@ -27,7 +57,7 @@ export function ScrollNet({ sections, children }: { sections: readonly ScrollNet
     }, [sections.length]);
 
     return (
-        <ScrollNetContext value={{ sections, reached }}>
+        <ScrollNetContext value={context}>
             {/* Height from h-scroll-net and width from the column's own ratio, so the svg fills the box exactly */}
             <nav
                 aria-label="Sections"
@@ -120,26 +150,76 @@ export function ScrollNet({ sections, children }: { sections: readonly ScrollNet
     );
 }
 
-// One section of a ScrollNet page: hidden until the scroll first reaches it, then fading in on scroll-reveal's clock as its point lights
-// Hidden by opacity alone, so screen readers and find-in-page still reach it; server-rendered hidden, so it never flashes before hydration
-// Never hidden under reduced motion or outside a ScrollNet; without JavaScript, the root layout's noscript style shows it
+// One section of a ScrollNet page: the target its point jumps to; what's inside reveals part by part through ScrollReveal, so the section itself never hides
 // tabIndex -1 lets a point's jump move focus into it without adding it to the tab order; outline-none, as it's a jump target, not a control
 // Named by its title when aria-labelledby points to one, otherwise by its ScrollNet label
+// Owns one gate for the visit, so a lead part inside it (an About title) holds the section's other parts until its own entrances finish; each section's gate is its own, so one title never holds back another section
 export function ScrollSection({ id, className = "", children, ...props }: React.ComponentProps<"section"> & { id: string }) {
     const context = useContext(ScrollNetContext);
-    const index = context ? context.sections.findIndex((section) => section.id === id) : -1;
-    const hidden = context !== null && index > context.reached;
+    const [gate] = useState(createGate);
+    const label = context?.sections.find((section) => section.id === id)?.label;
     return (
         <section
             {...props}
             id={id}
             tabIndex={-1}
-            aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : context?.sections[index]?.label)}
-            data-hidden={hidden ? "" : undefined}
-            className={`scroll-reveal outline-none motion-safe:data-hidden:opacity-0 motion-safe:data-hidden:translate-y-(--scroll-reveal-distance) ${className}`}
+            aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : label)}
+            className={`outline-none ${className}`}
+        >
+            <ScrollGateContext value={gate}>{children}</ScrollGateContext>
+        </section>
+    );
+}
+
+// One part of a ScrollNet page that waits for the scroll: data-hidden until its top first rises to the line that lights the points, or the page can't scroll any further
+// Only the trigger; the reveal-* utilities on it or inside it pick how each piece enters, so one trigger can play several entrances, like an Experience entry's divider and then its two columns
+// A trigger that doesn't move itself starts its entrances right as its top crosses; one that does, like a rising paragraph, is measured where it waits, as a hidden section always was
+// Server-rendered hidden, so nothing flashes before hydration; never hidden outside a ScrollNet, and under reduced motion its entrances never hide
+// Its element registers through a ref callback, whose returned cleanup lets the spy go of it on unmount, so the union of tags needs no typed ref
+// lead : this part leads its ScrollSection, as an About title does; it holds the section's gate, so every other part in the section waits, even once the scroll reaches it, until this part's entrances finish
+//   Finished is read from the browser, not computed: once revealed, the part waits on every finite animation and transition inside it, so any title length or retuned token stays exact
+//   Infinite ones, like the title's accent clock, never finish, so they're left out; under reduced motion nothing finite runs, and the gate opens at once
+// Any other part inside a ScrollSection passes its reveal through the gate, so it shows the moment both the scroll and its section's lead allow
+export function ScrollReveal({ as: Tag = "div", lead = false, className, children }: {
+    as?: "div" | "li" | "p"; lead?: boolean; className?: string; children: React.ReactNode;
+}) {
+    const context = useContext(ScrollNetContext);
+    const gate = useContext(ScrollGateContext);
+    const [revealed, setRevealed] = useState(false);
+    const elementRef = useRef<HTMLElement | null>(null);
+    const reveal = context?.reveal;
+    const watch = useCallback(
+        (element: HTMLElement | null) => {
+            elementRef.current = element;
+            if (!element || !reveal) return undefined;
+            if (lead) gate?.hold();
+            const show = () => setRevealed(true);
+            return reveal(element, lead || !gate ? show : () => gate.after(show));
+        },
+        [reveal, gate, lead],
+    );
+
+    // Opens the gate once the lead's entrances end; reading the animations flushes styles, so the ones its reveal just started are already listed
+    useEffect(() => {
+        const element = elementRef.current;
+        if (!lead || !revealed || !gate || !element) return;
+        let live = true;
+        const finite = element.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+        void Promise.allSettled(finite.map((animation) => animation.finished)).then(() => {
+            if (live) gate.open();
+        });
+        return () => {
+            live = false;
+        };
+    }, [lead, revealed, gate]);
+    return (
+        <Tag
+            ref={watch}
+            data-hidden={context && !revealed ? "" : undefined}
+            className={className}
         >
             {children}
-        </section>
+        </Tag>
     );
 }
 

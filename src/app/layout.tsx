@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
             <head>
                 <script dangerouslySetInnerHTML={{ __html: introScript }} />
-                {/* Without JavaScript nothing ever reveals a hidden ScrollSection, so this shows it as it is; unlayered, so it outranks the utilities that hide it */}
+                {/* Without JavaScript nothing ever reveals a hidden ScrollReveal, so this shows every piece it holds back as it is; unlayered, so it outranks the utilities that hide them */}
                 <noscript dangerouslySetInnerHTML={{ __html: noScriptReveal }} />
             </head>
             <body>

@@ -103,7 +103,7 @@
     --intro-net-delay: 0ms;
 
     /* Split Text Flip */
-    /** Each SplitText letter swings up from lying flat, hinged on its baseline, as it fades in; the Technical Skills name pill plays it whenever its skill changes **/
+    /** SplitText's flip effect: each letter swings up from lying flat, hinged on its baseline, as it fades in; the Technical Skills name pill plays it whenever its skill changes **/
     /** Stagger : delay per letter of distance from the text's center, so the flip ripples outward from the middle **/
     /** Ease : expo out, a fast swing that settles slowly into place **/
     /** Perspective : viewing distance; unregistered, so its em resolves on each letter, keeping the depth the same at any text size **/
@@ -112,16 +112,31 @@
     --split-flip-ease:        cubic-bezier(0.16, 1, 0.3, 1);
     --split-flip-perspective: 30em;
 
+    /* Split Text Fade */
+    /** SplitText's fade effect: each letter fades in as its slice of the flowing accent gradient, then settles on the host's text color; every About section title plays it once, as the title reveals **/
+    /** Stagger : delay per letter from the text's start, so the fade sweeps from the first letter to the last **/
+    /** Ease : back out; opacity stops at fully opaque, so its overshoot reads as a quick fade that lands early and holds **/
+    /** Accent Ease : each letter holds the accent through 95% of its fade, then crossfades into the text color over another 95% of the fade's length on this ease (an in-out curve, a gentle blend with no sudden start or stop) **/
+    --split-fade-duration:    300ms;
+    --split-fade-stagger:     60ms;
+    --split-fade-ease:        cubic-bezier(0.34, 1.56, 0.64, 1);
+    --split-fade-accent-ease: cubic-bezier(0.15, 0, 0.95, 1);
+
     /* Scroll Reveal */
-    /** Every ScrollSection after the first starts hidden and fades in once its top rises to the trigger line; its ScrollNet point lights on the same transition (scroll-reveal), so both land together **/
-    /** Line : how far down the window, from its top, a section's top must rise before it reveals and its point lights **/
-    /** Duration, Delay, Ease : the one transition every section and point shares **/
-    /** Distance : how far below its place a hidden section waits, rising into place as it fades; 0 keeps the reveal a pure fade **/
-    --scroll-reveal-line:     80%;
-    --scroll-reveal-duration: 2000ms;
-    --scroll-reveal-delay:    0ms;
-    --scroll-reveal-ease:     cubic-bezier(0.33, 1, 0.68, 1);
-    --scroll-reveal-distance: 2em;
+    /** Every ScrollReveal part starts hidden and enters once its top rises to the trigger line; the ScrollNet points light on the same transition (scroll-reveal), so a section's title lands with its point **/
+    /** Line : how far down the window, from its top, a part's top must rise before it reveals, and a section's before its point lights **/
+    /** Duration, Delay, Ease : the one transition every entrance and point shares **/
+    /** Distance : how far from its place a hidden piece waits, below it for a rise and beside it for a slide; in rem, so every piece moves the same 32 px whatever its text size; 0 keeps each entrance a pure fade **/
+    /** Stagger : how long a second-beat piece (reveal-after) waits on the rest of its part, as an Experience entry's heading and highlights wait on its divider **/
+    /** Experience Distance : how far beside its place an Experience entry's heading, timeline, and highlights wait before sliding in (reveal-experience-slide); its divider and marker keep Distance **/
+    /** Each About title leads its section: nothing below it reveals until its rise and letter fade finish, timed by the browser from these knobs and the Split Text Fade ones **/
+    --scroll-reveal-line:                70%;
+    --scroll-reveal-duration:            1000ms;
+    --scroll-reveal-delay:               0ms;
+    --scroll-reveal-ease:                cubic-bezier(0.33, 1, 0.68, 1);
+    --scroll-reveal-distance:            2rem;
+    --scroll-reveal-stagger:             400ms;
+    --scroll-reveal-experience-distance: 0.5rem;
 }
 
 /* Read back by IntroGate; registered, so it always computes to seconds */
@@ -194,7 +209,7 @@
     /** Every point but the current section's rests dimmed to this; the current one is fully opaque **/
     --opacity-scroll-point: 20%;
     /** Soft white glow around the whole column, lines and points together, lifting the net off the tinted-gray background; sized off the column's height, so it scales with the net. The filter runs on the composited svg, so a dimmed point glows only as faintly as it shows **/
-    --drop-shadow-scroll-net: 0 0 calc(var(--height-scroll-net) * 0.015) color-mix(in srgb, var(--white) 60%, transparent),
+    --drop-shadow-scroll-net: 0 0 calc(var(--height-scroll-net) * 0.015) color-mix(in srgb, var(--white) 90%, transparent),
                               0 0 calc(var(--height-scroll-net) * 0.05)  color-mix(in srgb, var(--white) 30%, transparent);
 
     /* About Headshot */
@@ -334,6 +349,35 @@
             transform: perspective(var(--split-flip-perspective)) rotateX(0deg);
         }
     }
+
+    /* Split Text Fade */
+    /** Knobs live in :root; inline, so var(--split-step) resolves on each letter, as for the flip **/
+    /** Two animations on one letter, each with its own ease: split-fade brings in the opacity from the letter's stagger delay; split-accent starts once 95% of the fade has passed and lasts 95% of the fade's length, so the crossfade runs on past the fade's end **/
+    /** backwards holds each letter hidden through its delay and in the accent until its crossfade begins, then drops both once done, leaving resting text plain **/
+    --animate-split-fade: split-fade var(--split-fade-duration) var(--split-fade-ease)
+                          calc(var(--split-step, 0) * var(--split-fade-stagger)) backwards,
+                          split-accent calc(var(--split-fade-duration) * 0.95) var(--split-fade-accent-ease)
+                          calc(var(--split-step, 0) * var(--split-fade-stagger) + var(--split-fade-duration) * 0.95) backwards;
+    @keyframes split-fade {
+        from {
+            opacity: 0;
+        }
+    }
+    /** The accent image exists only inside this animation, so a resting letter paints no gradient under its glyph edges **/
+    /** Slice : each letter's image is --split-count letters wide, shifted so the letter shows its own 1/n share; neighbors meet at the same point of the image, so the gradient runs unbroken across the text **/
+    /** The fade's stagger runs from the start, so each letter's --split-step is also its index **/
+    /** The color starts as the text color at 0% alpha, a pure alpha change, and eases into the inherited color left unset at the end, so the clipped accent shows through until the text color covers it **/
+    @keyframes split-accent {
+        from,
+        to {
+            background-image: var(--accent-image);
+            background-size: calc(var(--split-count, 1) * 100%) 100%;
+            background-position-x: calc(var(--split-step, 0) / max(var(--split-count, 1) - 1, 1) * 100%);
+        }
+        from {
+            color: color-mix(in srgb, currentColor 0%, transparent);
+        }
+    }
 }
 
 @layer base {
@@ -386,18 +430,78 @@
     background-color: var(--tinted-gray);
 }
 
+/* Scroll Reveal Wait */
+/** Extra delay a second-beat piece adds to scroll-reveal's; set by reveal-after, 0 everywhere else **/
+/** Not inherited, so the pieces inside a delayed one don't wait on top of it **/
+@property --reveal-wait {
+    syntax: "<time>";
+    inherits: false;
+    initial-value: 0s;
+}
+
 /* Scroll Reveal */
-/** One transition for every ScrollSection and every ScrollNet point, so a section's fade and its point's change always share one clock; knobs live in :root **/
-/** Under reduced motion both change at once; ScrollSection never hides then, so only the points switch **/
+/** One transition for every entrance and every ScrollNet point, so a part's entrance and its point's change always share one clock; knobs live in :root **/
+/** Under reduced motion every change lands at once; the entrances never hide then, so only the points switch **/
 @utility scroll-reveal {
     transition-property: opacity, translate;
     transition-duration: var(--scroll-reveal-duration);
     transition-timing-function: var(--scroll-reveal-ease);
-    transition-delay: var(--scroll-reveal-delay);
+    transition-delay: calc(var(--scroll-reveal-delay) + var(--reveal-wait));
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
+}
+
+/* Scroll Reveal Entrances */
+/** Each hides its piece while the piece or an ancestor is a ScrollReveal the scroll hasn't reached (data-hidden), then eases it into place on scroll-reveal's clock as the attribute drops **/
+/** Hidden by opacity and an offset alone, so screen readers and find-in-page still reach it; motion-safe only, so reduced motion never hides it **/
+/** Without JavaScript nothing drops the attribute, so the root layout's noscript style shows every piece wearing one of these **/
+/** Rise : waits below its place; every About title, Education paragraph, Experience divider, and Technical Skills category **/
+@utility reveal-rise {
+    @apply scroll-reveal;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:where([data-hidden], [data-hidden] *) {
+            opacity: 0;
+            translate: 0 var(--scroll-reveal-distance);
+        }
+    }
+}
+
+/** From Left : waits to the left of its place; the Education monogram and each Experience entry's highlights **/
+@utility reveal-from-left {
+    @apply scroll-reveal;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:where([data-hidden], [data-hidden] *) {
+            opacity: 0;
+            translate: calc(-1 * var(--reveal-slide, var(--scroll-reveal-distance))) 0;
+        }
+    }
+}
+
+/** From Right : waits to the right of its place; the Education degree and each Experience entry's heading and timeline **/
+@utility reveal-from-right {
+    @apply scroll-reveal;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:where([data-hidden], [data-hidden] *) {
+            opacity: 0;
+            translate: var(--reveal-slide, var(--scroll-reveal-distance)) 0;
+        }
+    }
+}
+
+/** Second Beat : holds an entrance back by the stagger, so it starts after the rest of its part; a variable scroll-reveal adds in, so it never competes with another transition-delay **/
+@utility reveal-after {
+    --reveal-wait: var(--scroll-reveal-stagger);
+}
+
+/** Experience Slide : sets the slide distance for every From Left and From Right piece inside it, so an Experience entry's columns travel the Experience Distance **/
+/** Unregistered, so it inherits from the entry down to its columns; anywhere unset, the slides fall back to the shared distance, and rises never read it **/
+@utility reveal-experience-slide {
+    --reveal-slide: var(--scroll-reveal-experience-distance);
 }
 
 /* Spotlight Strength */
@@ -499,35 +603,42 @@
 }
 
 /* Accent Gradient Phase */
-/** Per-accent offset into the shared clock, set by accentPhase on each AccentText and the current Experience timeline pill; same speed, so the loop stays seamless **/
+/** Per-accent offset into the shared clock, set by accentPhase on each AccentText, the current Experience timeline pill, and each fade SplitText's letter wrapper; same speed, so the loop stays seamless **/
 @property --accent-phase {
     syntax: "<angle>";
     inherits: false;
     initial-value: 0turn;
 }
 
+/* Accent Gradient Image */
+/** Declares the flowing accent as --accent-image without painting it; bg-accent-gradient paints it, and a fade SplitText declares it once so every letter's split-accent animation can borrow it **/
+/** Flow: Each color is a blob on its own sine path over the base ramp; the blobs size to the box that paints it, so a pill and a word flow alike **/
+/** --accent-t : Declared here, so it resolves the animated spin on this element, shifted by its own phase; descendants inherit --accent-image with both already resolved **/
+@utility accent-image {
+    --accent-t: calc(var(--accent-spin) + var(--accent-phase));
+    --accent-image: radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.55))
+                                                        calc(50% + 40% * sin(var(--accent-t) * 0.67)),
+                                    var(--light-purple), transparent),
+                    radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.86 + 2.1rad))
+                                                        calc(50% + 40% * sin(var(--accent-t) * 0.92 + 1.3rad)),
+                                    var(--purple), transparent),
+                    radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.67 + 4.2rad))
+                                                        calc(50% + 40% * sin(var(--accent-t) * 0.76 + 2.6rad)),
+                                    var(--neon-pink), transparent),
+                    radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.98 + 6.3rad))
+                                                        calc(50% + 40% * sin(var(--accent-t) * 1.02 + 3.9rad)),
+                                    var(--orange), transparent),
+                    radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.79 + 8.4rad))
+                                                        calc(50% + 40% * sin(var(--accent-t) * 0.86 + 5.2rad)),
+                                    var(--light-orange), transparent),
+                    var(--gradient-accent);
+}
+
 /* Accent Gradient */
 /** Paints the flowing accent on any box: AccentText clips it to its glyphs, the current Experience timeline pill fills with it **/
-/** Flow: Each color is a blob on its own sine path over the base ramp; the blobs size to the element, so a pill and a word flow alike **/
-/** --accent-t : Declared here, so it resolves the animated spin on this element, shifted by its own phase **/
 @utility bg-accent-gradient {
-    --accent-t: calc(var(--accent-spin) + var(--accent-phase));
-    background-image: radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.55))
-                                                          calc(50% + 40% * sin(var(--accent-t) * 0.67)),
-                                      var(--light-purple), transparent),
-                      radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.86 + 2.1rad))
-                                                          calc(50% + 40% * sin(var(--accent-t) * 0.92 + 1.3rad)),
-                                      var(--purple), transparent),
-                      radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.67 + 4.2rad))
-                                                          calc(50% + 40% * sin(var(--accent-t) * 0.76 + 2.6rad)),
-                                      var(--neon-pink), transparent),
-                      radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.98 + 6.3rad))
-                                                          calc(50% + 40% * sin(var(--accent-t) * 1.02 + 3.9rad)),
-                                      var(--orange), transparent),
-                      radial-gradient(ellipse 58% 150% at calc(50% + 44% * sin(var(--accent-t) * 0.79 + 8.4rad))
-                                                          calc(50% + 40% * sin(var(--accent-t) * 0.86 + 5.2rad)),
-                                      var(--light-orange), transparent),
-                      var(--gradient-accent);
+    @apply accent-image;
+    background-image: var(--accent-image);
 }
 
 /* Accent Text Gradient */

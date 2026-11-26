@@ -66,7 +66,8 @@ rymata-portfolio/
 │   │
 │   ├── components/
 │   │   ├── layout/                             # Persistent components: SideNav, RouteBackground, ScrollNet (site scrollbar for scrolling pages), etc.
-│   │   ├── ui/                                 # Shared primitives
+│   │   │                                       #   ScrollNet's ScrollSection is each section's jump target; its ScrollReveal holds a part hidden until the scroll reaches it
+│   │   ├── ui/                                 # Shared primitives: AccentText, Paragraph, SplitText (letter-by-letter flip or fade), Spotlight, Tilt, etc.
 │   │   ├── contact/                            # ContactForm (client: react-hook-form + zod)
 │   │   └── about/  home/  projects/  resume/   # Page-specific components
 │   │
@@ -78,7 +79,7 @@ rymata-portfolio/
 │       ├── parallax-net/                       # Vanta NET in raw WebGL2: shaders and gpu (painter shared by both renderers)
 │       │                                       #   3D route background (per-variant NET/CAMERA in scene.ts): scene, motion (shared by every variant), renderer
 │       │                                       #   2D About headshot net (FLAT_NET, own clock): flat-scene, flat-renderer
-│       └── hooks/                              # Custom React hooks: useScrollSpy (the section the scroll has reached, for ScrollNet)
+│       └── hooks/                              # Custom React hooks: useScrollSpy (the section the scroll has reached, and the ScrollReveal parts it has passed, for ScrollNet)
 │
 ├── next.config.ts
 ├── tsconfig.json                               # Strict mode, "@/*" → "./src/*"

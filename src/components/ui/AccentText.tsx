@@ -7,7 +7,7 @@ function hash(text: string) {
     return h >>> 0;
 }
 
-// Offset into the shared accent clock, hashed from the text, so each bg-accent-gradient flows uniquely yet the same on server and client
+// Offset into the shared accent clock, hashed from the text, so each accent (a bg-accent-gradient, or a fade SplitText's accent-image) flows uniquely yet the same on server and client
 export function accentPhase(text: string): React.CSSProperties {
     return { "--accent-phase": `${(hash(text) % 10000) / 100}turn` } as React.CSSProperties;
 }
@@ -37,8 +37,12 @@ export function AccentText({ children }: { children: React.ReactNode }) {
 // One grid cell stacks the text over its glow; z-1 keeps the text on top, as opacity and filter would lift the glow above it
 // The glow is a full copy whose plain text is transparent, so only accents glow; equal widths wrap both copies alike
 // inert keeps the copy out of screen readers, selection, and find-in-page
+// as : the wrapper's tag, or a component that renders it from the classes and layers handed to it, like Paragraph's revealing <p>
 export function AccentStack({ as: Tag, className, glow, children }: {
-    as: "h1" | "p"; className: string; glow?: AccentGlow; children: React.ReactNode;
+    as: "h1" | "p" | React.ComponentType<{ className: string; children: React.ReactNode }>;
+    className: string;
+    glow?: AccentGlow;
+    children: React.ReactNode;
 }) {
     return (
         <Tag className={`isolate grid animate-accent motion-reduce:animate-none *:[grid-area:1/1] ${className}`}>
