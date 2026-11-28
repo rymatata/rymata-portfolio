@@ -54,7 +54,7 @@ export function Education() {
                 <Paragraph reveal>
                     Whether it was professional projects for clients or competing in hackathons, I applied my studies
                     through various programming practices. I worked on a student developer team that built and deployed
-                    a MERN-stack web application for Medicaid Compasscare, a Maryland nonprofit, to help seniors find
+                    a MERN-stack web application for Medicaid Compasscare, a Maryland nonprofit, to help senior citizens find
                     assisted living facilities that accept Medicaid and SALS. I designed the wireframes in Figma, wrote
                     user stories, and worked directly with the client through Agile iterations. Everything from
                     designing, to coding, to deployment; my academic career opened up many opportunities for me that

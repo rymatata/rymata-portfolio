@@ -41,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </head>
             <body>
                 {/* Components mounted here are persistent across all pages */}
+                {/* RouteBackground stays ahead of the page: its layout effect starts an About net morph before anything on the new page measures it */}
                 <IntroGate />
                 <RouteBackground />
                 <SideNav />

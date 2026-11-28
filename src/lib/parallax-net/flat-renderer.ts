@@ -6,6 +6,11 @@ import { seededRandom } from "./scene";
 const LIGHT = new Float32Array([0, Math.SQRT1_2, Math.SQRT1_2]);
 
 export interface FlatNetRenderer {
+    /* Pulls every dot toward the band's center, behind the photo, by the amount the source returns each frame: 1 has them all there, 0 leaves them on their loops
+    *   null from the source hands the dots back to their loops for good; the net morph runs it from 1 down to 0, spreading the net out from behind the photo
+    */
+    gather(amount: () => number | null): void;
+
     /* Stops the loop and frees every GPU resource */
     destroy(): void;
 }
@@ -38,6 +43,7 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
     let frameId = 0;
     let lastFrame = 0;
     let pixelRatio = 1;
+    let gathering: (() => number | null) | null = null;   // The gather's amount, read on every frame until it turns null
 
     const resizeObserver = new ResizeObserver(resize);
     const intersectionObserver = new IntersectionObserver((entries) => {
@@ -45,7 +51,13 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
         updateMotion();
     });
 
+    function gather(amount: () => number | null) {
+        gathering = amount;
+        requestFrame();
+    }
+
     function destroy() {
+        gathering = null;
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
         reducedMotion.removeEventListener("change", updateMotion);
@@ -111,7 +123,7 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
             offset.y += (aim.y - offset.y) * ease;
         }
 
-        // Loops while moving; otherwise only until the still frame has painted
+        // Loops while moving; otherwise only until the still frame has painted and any gather has ended
         const waiting = !draw();
         if (moving || waiting) requestFrame();
     }
@@ -126,13 +138,20 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
         aim.y = reach(pointer.y - (box.top + box.height / 2), window.innerHeight / 2) * net.shift;  // World y points up, the window's down
     }
 
-    // Paints the drift and glide; false while the shaders are still linking, true once painted or if it never can
+    // Paints the drift and glide, pulled by any gather; false while the shaders are still linking or a gather runs, true once painted or if it never can
     function draw(): boolean {
-        // Each dot loops around its home instead of Vanta's spin around the Y axis
+        const amount = gathering?.() ?? null;
+        if (amount === null) gathering = null;
+        const pull = amount ?? 0;
+
+        // Each dot loops around its home instead of Vanta's spin around the Y axis, then moves the gather's share of the way to the canvas' center
+        //* The glide below shifts the whole net by offset, so world -offset is the point that always lands on the center, behind the photo
         scene.dots.forEach((dot, i) => {
             const angle = dot.angle + dot.spin * net.driftRate * time;
-            positions[i * 4] = dot.x + net.drift * Math.cos(angle);
-            positions[i * 4 + 1] = dot.y + net.drift * Math.sin(angle);
+            const x = dot.x + net.drift * Math.cos(angle);
+            const y = dot.y + net.drift * Math.sin(angle);
+            positions[i * 4] = x - (offset.x + x) * pull;
+            positions[i * 4 + 1] = y - (offset.y + y) * pull;
         });
 
         //* Orthographic: one scale fits the band to the canvas, a px short of each edge to keep the anti-aliased rims
@@ -149,7 +168,9 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
         ]);
 
         // Without perspective w stays 1, so the scale doubles as the dots' focal length
-        return painter.paint(positions, matrix, LIGHT, scale, (net.lineWidth / 2) * pixelRatio);
+        // A gather asks for every frame until it ends, even with the drift held still
+        const painted = painter.paint(positions, matrix, LIGHT, scale, (net.lineWidth / 2) * pixelRatio);
+        return painted && !gathering;
     }
 
     resize();
@@ -158,5 +179,5 @@ function flatNetRenderer(canvas: HTMLCanvasElement, painter: NetPainter, scene: 
     reducedMotion.addEventListener("change", updateMotion);
     canvas.addEventListener("webglcontextrestored", requestFrame);
 
-    return { destroy };
+    return { gather, destroy };
 }

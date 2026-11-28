@@ -3,6 +3,13 @@
 /* First-load intro on Home; introScript sets data-intro on <html> and IntroGate removes it once the slides end */
 @custom-variant intro (&:where([data-intro] *));
 
+/* A banner brought back by a route change; BannerExit sets data-banner-arrive around it until its entrance ends */
+@custom-variant banner-arrive (&:where([data-banner-arrive] *));
+
+/* Net morph into About; lib/net-morph.ts sets data-morph on <html> as RouteBackground starts one, "gather" and then "spread", and removes it once the spread ends */
+@custom-variant morph (&:where([data-morph] *));
+@custom-variant morph-gather (&:where([data-morph="gather"] *));
+
 :root {
     /* Base Colors */
     --white: #FFFFFF;
@@ -95,8 +102,9 @@
     --intro-nav-ease:     cubic-bezier(0.22, 1.1, 0.4, 1);
     --intro-nav-distance: calc(100% + 1em);
     /** Banner text, from its own side; distance clears the box, its corner inset, and the accent's bleed **/
-    --intro-banner-duration: 700ms;
-    --intro-banner-delay:    0ms;
+    /** The banner's knobs also time its slide back in on each return to its page, and, all but the delay, its slide out on leaving **/
+    --intro-banner-duration: 500ms;
+    --intro-banner-delay:    250ms;
     --intro-banner-ease:     cubic-bezier(0.22, 1.1, 0.4, 1);
     --intro-banner-distance: calc(100% + 1.5em);
     /** Pause after both slides end before the parallax net fades in **/
@@ -130,13 +138,31 @@
     /** Stagger : how long a second-beat piece (reveal-after) waits on the rest of its part, as an Experience entry's heading and highlights wait on its divider **/
     /** Experience Distance : how far beside its place an Experience entry's heading, timeline, and highlights wait before sliding in (reveal-experience-slide); its divider and marker keep Distance **/
     /** Each About title leads its section: nothing below it reveals until its rise and letter fade finish, timed by the browser from these knobs and the Split Text Fade ones **/
-    --scroll-reveal-line:                70%;
+    --scroll-reveal-line:                75%;
     --scroll-reveal-duration:            1000ms;
     --scroll-reveal-delay:               0ms;
     --scroll-reveal-ease:                cubic-bezier(0.33, 1, 0.68, 1);
     --scroll-reveal-distance:            2rem;
     --scroll-reveal-stagger:             400ms;
     --scroll-reveal-experience-distance: 0.5rem;
+
+    /* Net Morph */
+    /** Leaving Home, Projects, or Resume for About: the route net gathers into the headshot photo as the photo rises in over it, then the headshot net spreads out from behind the photo; the rest of About reveals once the spread ends **/
+    /** Gather : how long the leaving route net takes to pull every point into the photo's center, on its ease; the SideNav and the banner's exit start on the same frame **/
+    /** Photo Delay : how far into the gather the photo starts its rise, a ScrollReveal rise on the Scroll Reveal knobs; delay plus that rise should land within the gather, so the photo covers the points before they spread **/
+    /** Spread : how long the headshot net takes to push its points out from behind the photo to their homes, on its ease; About's intro, its ScrollNet, and every scroll reveal wait for its end **/
+    /** Net Fade : the leaving route net's points and lines fading from full to gone (morph-net-fade), timed from the gather's first frame; Delay is when it starts, so one under the gather's fades the points as they converge **/
+    /**   The default Delay matches the gather's duration, so it starts as the points finish meeting and runs on its own Duration and Ease; the background gradients keep RouteBackground's crossfade either way **/
+    /**   A fade that runs past the gather finishes behind the photo, where the points are held, while the headshot net shows at full as its spread starts **/
+    /** Gather and Spread are read back by lib/net-morph.ts as each phase starts, and Photo Delay and Net Fade apply through CSS, so a retuned value applies from the next morph **/
+    --morph-gather-duration:   1400ms;
+    --morph-gather-ease:       cubic-bezier(0.65, 0, 0.35, 1);
+    --morph-photo-delay:       800ms;
+    --morph-spread-duration:   1200ms;
+    --morph-spread-ease:       cubic-bezier(0.16, 1, 0.3, 1);
+    --morph-net-fade-delay:    1400ms;
+    --morph-net-fade-duration: 1200ms;
+    --morph-net-fade-ease:     cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Read back by IntroGate; registered, so it always computes to seconds */
@@ -151,6 +177,19 @@
     syntax: "<percentage>";
     inherits: true;
     initial-value: 80%;
+}
+
+/* Read back by lib/net-morph.ts; registered, so each always computes to seconds */
+@property --morph-gather-duration {
+    syntax: "<time>";
+    inherits: true;
+    initial-value: 0s;
+}
+
+@property --morph-spread-duration {
+    syntax: "<time>";
+    inherits: true;
+    initial-value: 0s;
 }
 
 @theme inline {
@@ -315,6 +354,7 @@
     /** Knobs live in :root; "both" holds each element off screen through its delay **/
     /** transform, not translate, so the nav tabs' own translate transitions and hovers stay untouched **/
     /** IntroGate waits on every animation named intro-* **/
+    /** The banner slides replay as a route change brings the banner back (banner-arrive:), and lib/banner-exit.ts knows them by their intro-banner-in name **/
     --animate-intro-nav: intro-nav-in var(--intro-nav-duration) var(--intro-nav-ease) var(--intro-nav-delay) both;
     --animate-intro-banner-left:  intro-banner-in-left  var(--intro-banner-duration) var(--intro-banner-ease) var(--intro-banner-delay) both;
     --animate-intro-banner-right: intro-banner-in-right var(--intro-banner-duration) var(--intro-banner-ease) var(--intro-banner-delay) both;
@@ -331,6 +371,23 @@
     @keyframes intro-banner-in-right {
         from {
             transform: translateX(var(--intro-banner-distance));
+        }
+    }
+
+    /* Banner Exit Slides */
+    /** A banner leaving its page slides back out its own side, whatever the next page: the intro slide played in reverse, on the intro's knobs, so it leaves the way it came in **/
+    /** Played by lib/banner-exit.ts on a box with the banner's corner and text size, so the intro's distance resolves as it does on the banner; both holds it off screen until it's removed **/
+    --animate-banner-out-left:  intro-banner-in-left  var(--intro-banner-duration) var(--intro-banner-ease) reverse both;
+    --animate-banner-out-right: intro-banner-in-right var(--intro-banner-duration) var(--intro-banner-ease) reverse both;
+
+    /* Net Morph Photo Rise */
+    /** Knobs live in :root; the About headshot's entrance through a net morph: a ScrollReveal rise (reveal-rise) replayed as an animation, on the same distance, duration, and ease, so it moves exactly as a revealing part does **/
+    /** Starts as data-morph lands, on the same frame as the gather; both holds the photo hidden through its delay **/
+    --animate-morph-rise: morph-rise var(--scroll-reveal-duration) var(--scroll-reveal-ease) var(--morph-photo-delay) both;
+    @keyframes morph-rise {
+        from {
+            opacity: 0;
+            translate: 0 var(--scroll-reveal-distance);
         }
     }
 
@@ -455,26 +512,27 @@
 
 /* Scroll Reveal Entrances */
 /** Each hides its piece while the piece or an ancestor is a ScrollReveal the scroll hasn't reached (data-hidden), then eases it into place on scroll-reveal's clock as the attribute drops **/
+/** Each also hides through a net morph (data-morph), so a piece outside any ScrollReveal, like the About intro or its ScrollNet, waits for the headshot net to spread, then enters as the morph ends; parts are already held by data-hidden then **/
 /** Hidden by opacity and an offset alone, so screen readers and find-in-page still reach it; motion-safe only, so reduced motion never hides it **/
 /** Without JavaScript nothing drops the attribute, so the root layout's noscript style shows every piece wearing one of these **/
-/** Rise : waits below its place; every About title, Education paragraph, Experience divider, and Technical Skills category **/
+/** Rise : waits below its place; every About title, the About intro, and every Education paragraph, Experience divider, and Technical Skills category **/
 @utility reveal-rise {
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
             opacity: 0;
             translate: 0 var(--scroll-reveal-distance);
         }
     }
 }
 
-/** From Left : waits to the left of its place; the Education monogram and each Experience entry's highlights **/
+/** From Left : waits to the left of its place; the Education monogram, each Experience entry's highlights, and the ScrollNet column **/
 @utility reveal-from-left {
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
             opacity: 0;
             translate: calc(-1 * var(--reveal-slide, var(--scroll-reveal-distance))) 0;
         }
@@ -486,7 +544,7 @@
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
             opacity: 0;
             translate: var(--reveal-slide, var(--scroll-reveal-distance)) 0;
         }
@@ -502,6 +560,17 @@
 /** Unregistered, so it inherits from the entry down to its columns; anywhere unset, the slides fall back to the shared distance, and rises never read it **/
 @utility reveal-experience-slide {
     --reveal-slide: var(--scroll-reveal-experience-distance);
+}
+
+/* Net Morph Fade */
+/** The leaving route net's exit through a net morph (ParallaxNet, as morph:morph-net-fade): hides the canvas on the Net Fade knobs in :root, so its points and lines fade while the gather still draws them **/
+/** Retimes only the canvas' own opacity transition (transition-opacity from RouteBackground's fade layer), so the gradients beside it crossfade as usual; a variant utility, so it lands after that layer's opacity, duration, and ease **/
+/** A transition rather than an animation: the end value stays 0 from gather to spread to the morph's end, so the fade keeps its timing, and a route change back mid-fade reverses it from wherever it got to **/
+@utility morph-net-fade {
+    opacity: 0;
+    transition-duration: var(--morph-net-fade-duration);
+    transition-delay: var(--morph-net-fade-delay);
+    transition-timing-function: var(--morph-net-fade-ease);
 }
 
 /* Spotlight Strength */

@@ -155,17 +155,46 @@ export function aimCamera(camera: CameraConfig, target: CameraView, x: number, y
     target.fov = camera.fov;
 }
 
-// Writes the column-major view-projection matrix of a camera at the view's position aimed at the origin,
-// and the light's direction in view space: straight up in the world, where Vanta hangs its spotlight
-export function viewProjection(camera: CameraConfig, view: CameraView, matrix: Float32Array, light: Float32Array, aspect: number) {
+// A view's camera axes as it aims at the origin: forward (toward the origin), right (forward × world up) and up (right × forward), all unit length
+// Right stays level with the ground, so it has no y
+interface ViewAxes {
+    distance: number;  // From the camera to the origin
+    fx: number;
+    fy: number;
+    fz: number;
+    rx: number;
+    rz: number;
+    ux: number;
+    uy: number;
+    uz: number;
+}
+
+// One scratch set, rewritten on every call, so the math each frame runs allocates nothing
+const axes: ViewAxes = { distance: 0, fx: 0, fy: 0, fz: 0, rx: 0, rz: 0, ux: 0, uy: 0, uz: 0 };
+
+function viewAxes(view: CameraView): ViewAxes {
     const { x, y, z } = view;
     const distance = Math.hypot(x, y, z);
-
-    // Forward (toward the origin), right (forward × world up) and up (right × forward)
     const fx = -x / distance, fy = -y / distance, fz = -z / distance;
     const flat = Math.hypot(fx, fz);
     const rx = -fz / flat, rz = fx / flat;
-    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+
+    axes.distance = distance;
+    axes.fx = fx;
+    axes.fy = fy;
+    axes.fz = fz;
+    axes.rx = rx;
+    axes.rz = rz;
+    axes.ux = -rz * fy;
+    axes.uy = rz * fx - rx * fz;
+    axes.uz = rx * fy;
+    return axes;
+}
+
+// Writes the column-major view-projection matrix of a camera at the view's position aimed at the origin,
+// and the light's direction in view space: straight up in the world, where Vanta hangs its spotlight
+export function viewProjection(camera: CameraConfig, view: CameraView, matrix: Float32Array, light: Float32Array, aspect: number) {
+    const { distance, fx, fy, fz, rx, rz, ux, uy, uz } = viewAxes(view);
 
     const scale = 1 / Math.tan(view.fov / 2);
     const { near, far } = camera;
@@ -180,4 +209,24 @@ export function viewProjection(camera: CameraConfig, view: CameraView, matrix: F
         0,                     0,          offset - depth * distance, distance,
     ]);
     light.set([0, uy, -fy]);
+}
+
+// A spot in world units
+export interface WorldPoint {
+    x: number;
+    y: number;
+    z: number;
+}
+
+// Writes the world point the view sees at clip x and y (each -1 to 1, y up), on the plane through the origin that faces the camera; a gather aims at it
+// Every point on that plane sits at the origin's depth, so its clip w is the view's distance and the projection undoes with one scale per axis
+export function pointOnOriginPlane(view: CameraView, aspect: number, x: number, y: number, out: WorldPoint) {
+    const { distance, rx, rz, ux, uy, uz } = viewAxes(view);
+    const reach = distance * Math.tan(view.fov / 2);  // Half the plane's height in view, in world units
+    const right = x * reach * aspect;
+    const up = y * reach;
+
+    out.x = right * rx + up * ux;
+    out.y = up * uy;
+    out.z = right * rz + up * uz;
 }

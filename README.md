@@ -65,21 +65,28 @@ rymata-portfolio/
 │   │       └── about/page.tsx                  # /about
 │   │
 │   ├── components/
-│   │   ├── layout/                             # Persistent components: SideNav, RouteBackground, ScrollNet (site scrollbar for scrolling pages), etc.
+│   │   ├── layout/                             # Persistent components: SideNav, RouteBackground, ParallaxNet (route net), IntroGate (ends the first-load intro), ScrollNet (site scrollbar for scrolling pages)
+│   │   │                                       #   RouteBackground starts the net morph into About as the route changes
 │   │   │                                       #   ScrollNet's ScrollSection is each section's jump target; its ScrollReveal holds a part hidden until the scroll reaches it
-│   │   ├── ui/                                 # Shared primitives: AccentText, Paragraph, SplitText (letter-by-letter flip or fade), Spotlight, Tilt, etc.
+│   │   ├── ui/                                 # Shared primitives: AccentText, BannerText, Paragraph, SplitText (letter-by-letter flip or fade), Spotlight, Tilt, etc.
+│   │   │                                       #   BannerExit slides the corner banner out its side as its page unmounts, and back in on each return
 │   │   ├── contact/                            # ContactForm (client: react-hook-form + zod)
-│   │   └── about/  home/  projects/  resume/   # Page-specific components
+│   │   ├── about/                              # About sections, ExperienceEntry, SkillCategoryEntry, and Headshot + HeadshotNet (where the net morph lands)
+│   │   └── home/  projects/  resume/           # Page-specific components
 │   │
 │   └── lib/
 │       ├── data/                               # Site content as typed TS
 │       ├── intro.ts                            # First-load Home intro: pre-paint <head> script and data-intro gate (tokens in globals.css)
+│       ├── net-morph.ts                        # Net morph from Home, Projects, or Resume into About: gather and spread clocks, and the headshot anchor
+│       ├── banner-exit.ts                      # A corner banner's copy sliding back out its side as its page unmounts
 │       ├── scroll-net.ts                       # ScrollNet's column layout, drift, and dot shading, plus its noscript fallback
 │       ├── schemas/contact.ts                  # Zod schema shared by ContactForm and actions.ts
 │       ├── parallax-net/                       # Vanta NET in raw WebGL2: shaders and gpu (painter shared by both renderers)
 │       │                                       #   3D route background (per-variant NET/CAMERA in scene.ts): scene, motion (shared by every variant), renderer
 │       │                                       #   2D About headshot net (FLAT_NET, own clock): flat-scene, flat-renderer
-│       └── hooks/                              # Custom React hooks: useScrollSpy (the section the scroll has reached, and the ScrollReveal parts it has passed, for ScrollNet)
+│       │                                       #   Both renderers can gather their points into one spot for the net morph
+│       └── hooks/                              # Custom React hooks: useScrollSpy (the section the scroll has reached, and the ScrollReveal parts it has passed, for ScrollNet),
+│                                               #   useNetMorph (the running net morph, for ParallaxNet)
 │
 ├── next.config.ts
 ├── tsconfig.json                               # Strict mode, "@/*" → "./src/*"

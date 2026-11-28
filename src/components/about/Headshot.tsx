@@ -5,6 +5,7 @@ import { headshot } from "@/lib/data/about";
 
 // About page's opening visual: the photo over a band of connected dots, drawn by a flat parallax net
 // The net stays inside it, so nothing around it clips the net
+// Net morph: the photo rises in over the route net's gathering points (animate-morph-rise), covering them before the headshot net spreads out from behind it
 //* Comprised of Client Components: HeadshotNet, Tilt
 export function Headshot() {
     return (
@@ -13,12 +14,13 @@ export function Headshot() {
 
             {/* As tall as the band and centered on it; object-top keeps the face in the upper half of the circle */}
             {/* preload : Likely the page's largest paint, so it's fetched with the HTML rather than when it's laid out */}
+            {/* The rise sits on the photo inside the tilt, since the tilt area's -translate-x-1/2 already holds the translate property the rise animates */}
             <Tilt
                 falloff={18}
                 amplitude={6}
                 className="absolute top-0 left-1/2 aspect-square h-full -translate-x-1/2"
             >
-                <div className="relative size-full overflow-hidden rounded-full drop-shadow-headshot">
+                <div className="relative size-full overflow-hidden rounded-full drop-shadow-headshot morph:animate-morph-rise">
                     <Image
                         src={headshot.src}
                         alt={headshot.alt}

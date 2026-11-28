@@ -38,6 +38,7 @@ function createGate(): Gate {
 // Fixed at the window's left center and as tall as the headshot net (h-scroll-net); the current section's point is lit, the rest rest dimmed (opacity-scroll-point)
 // Wraps the page, so each ScrollReveal inside it stays hidden until the scroll first brings it to the same line that lights the points; every entrance and every point's change share scroll-reveal's clock
 // Each point links to its section: a click glides there through html's scroll-behavior and moves focus into it, leaving the URL as it is
+// Net morph: the column waits hidden until the headshot net has spread out, then slides in from the window's left edge (reveal-from-left); invisible meanwhile, so its hidden points take no clicks
 //* sections must keep one identity across renders, like the page data it comes from
 export function ScrollNet({ sections, children }: { sections: readonly ScrollNetSection[]; children: React.ReactNode }) {
     const { current, reveal } = useScrollSpy(sections);
@@ -59,9 +60,10 @@ export function ScrollNet({ sections, children }: { sections: readonly ScrollNet
     return (
         <ScrollNetContext value={context}>
             {/* Height from h-scroll-net and width from the column's own ratio, so the svg fills the box exactly */}
+            {/* Centered by inset-y-0 and my-auto rather than a translate, leaving translate to its entrance */}
             <nav
                 aria-label="Sections"
-                className="fixed top-1/2 left-scroll-net z-10 h-scroll-net -translate-y-1/2"
+                className="fixed inset-y-0 left-scroll-net z-10 my-auto h-scroll-net reveal-from-left morph:invisible"
                 style={{ aspectRatio: `${width} / ${height}` }}
             >
                 {/* Drawn in text-scroll-net: the lines stroke it and the shading scales it */}

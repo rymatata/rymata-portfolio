@@ -8,7 +8,7 @@ export interface Motion {
     view: CameraView;  // Eases toward the leading net's camera, aimed by the pointer
 }
 
-// A net on screen; paints the current motion, false while it still needs another frame (shaders still linking)
+// A net on screen; paints the current motion, false while it still needs another frame (shaders still linking, or a gather under way)
 export type Draw = () => boolean;
 
 interface Leader {
@@ -113,6 +113,6 @@ function frame(now: number) {
     let waiting = false;
     for (const draw of draws) waiting = !draw() || waiting;
 
-    // Loops while moving; otherwise only until every net has painted its still frame
+    // Loops while moving; otherwise only until every net has painted its still frame and finished any gather
     if (moving || waiting) requestFrame();
 }
