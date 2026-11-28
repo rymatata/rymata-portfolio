@@ -85,15 +85,20 @@
 
     /* Frame Scaling */
     --frame-px: min(100vw / 1920, 100dvh / 1080);
-    /** About page's px unit: one frame px, floored at 1rem / 28 so 28 units never fall below 1rem; the About column, section titles, and degree text stop shrinking together **/
+    /** Max Content Width : the widest the About column ever gets, and so the window size past which nothing on the site grows; past it, About and the side nav and banners hold at the scale they reached there **/
+    /** Wide windows then only widen the gutters around the centered About column, and the space between the nav and banner, which stay pinned to their edges **/
+    --max-content-width: 1400px;
+    /** Capped frame px: one frame px, capped so the About column's 1280 of them never exceed max-content-width; every About size, the side nav, and the banners derive from it, so this one cap stops them all together **/
+    --capped-frame-px: min(var(--frame-px), var(--max-content-width) / 1280);
+    /** About page's px unit: one capped frame px, floored at 1rem / 28 so 28 units never fall below 1rem; the About column, section titles, and degree text stop shrinking together **/
     /** Paragraph text floors on its own, at text-paragraph's 1rem **/
-    --about-px: max(1rem / 28, var(--frame-px));
+    --about-px: max(1rem / 28, var(--capped-frame-px));
 
     /* About Page */
-    /** Headshot Band : the headshot net's 948 px band width before its container caps it, floored for small screens; ScrollNet takes its height from the same band, so both nets stay one height **/
-    --headshot-band: max(18rem, 948 * var(--frame-px));
-    /** Page Padding : 110 frame px above the headshot and below the last section; a jump to an About section through its ScrollNet point stops the same distance below the window's top **/
-    --about-padding: calc(110 * var(--frame-px));
+    /** Headshot Band : the headshot net's 948 px band width before its container caps it, floored for small screens and capped with the column; ScrollNet takes its height from the same band, so both nets stay one height **/
+    --headshot-band: max(18rem, 948 * var(--capped-frame-px));
+    /** Page Padding : 110 capped frame px above the headshot and below the last section; a jump to an About section through its ScrollNet point stops the same distance below the window's top **/
+    --about-padding: calc(110 * var(--capped-frame-px));
 
     /* Load-in Intro */
     /** Side nav, from the right; distance resolves on the nav, % is its width and em its font size **/
@@ -212,7 +217,8 @@
     --font-reddit-sans: var(--font-reddit-sans-next);
 
     /* Side Navigation */
-    --text-nav: max(0.75rem, 20 * var(--frame-px));
+    /** 20 capped frame px, floored at 0.75rem; every size on the nav is em of it, so its tabs, insets, and intro slide all stop growing at max-content-width **/
+    --text-nav: max(0.75rem, 20 * var(--capped-frame-px));
     --text-nav--line-height: 1.45;
     --text-nav--letter-spacing: -0.005em;
     /* Buttons */
@@ -254,12 +260,12 @@
     /* About Headshot */
     /** The net's band, 948 × 225.5 px, behind a photo as tall as the band; floored for small screens (headshot-band), never wider than its container **/
     --width-headshot: min(100%, var(--headshot-band));
-    /** About page's vertical padding: 110 frame px above the headshot and below the last section, so both gaps scale with the viewport **/
+    /** About page's vertical padding: 110 capped frame px above the headshot and below the last section, so both gaps scale with the viewport until the column caps **/
     --padding-about: var(--about-padding);
     /** The same gap above an About section once a ScrollNet point jumps to it, so the intro lands at the very top and every title lands as far below the window's top **/
     --scroll-margin-about: var(--about-padding);
     /* About Content Column */
-    /** 1280 px wide, keeping text lines at a readable length; never wider than its container **/
+    /** 1280 px wide, keeping text lines at a readable length; never wider than its container, and never wider than max-content-width, since about-px caps there **/
     --width-about: min(100%, 1280 * var(--about-px));
     /** 100 px below every About section, separating each section from the next title **/
     --padding-about-section: calc(100 * var(--about-px));
@@ -328,7 +334,8 @@
                              0em 0em 0.1em color-mix(in srgb, var(--white) 30%, transparent);
 
     /* Banner Text */
-    --text-banner: max(1.75rem, 68 * var(--frame-px));
+    /** 68 capped frame px, floored at 1.75rem; its corner inset, shadow, and slides are em of it, so the banner stops growing, and holds its distance from the corner, at max-content-width **/
+    --text-banner: max(1.75rem, 62 * var(--capped-frame-px));
     --text-banner--line-height: 1.45;
     --text-banner--letter-spacing: -0.005em;
     --text-banner--font-weight: 800;
@@ -336,7 +343,8 @@
     --inset-banner: calc(62em / 68);
 
     /* Paragraph Text */
-    --text-paragraph: max(1rem, 24 * var(--frame-px));
+    /** 24 px of the frame, floored at 1rem; inline, so --paragraph-px resolves on each paragraph: inside about-scale it is the capped frame px, elsewhere it falls back to the window's **/
+    --text-paragraph: max(1rem, 24 * var(--paragraph-px, var(--frame-px)));
     --text-paragraph--line-height: 1.65;
     --text-paragraph--letter-spacing: -0.005em;
     --spacing-paragraph: calc(22em / 28);
@@ -654,6 +662,13 @@
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: calc(20 / 1440 * 100%);
+}
+
+/* About Scale */
+/** Hands the capped frame px to the text tokens inside that would otherwise read the window's, so Paragraph and Experience text, and every em sized off them, stop growing with the column at max-content-width **/
+/** Unregistered, so it inherits down to every paragraph; outside it, text-paragraph falls back to the window's frame px **/
+@utility about-scale {
+    --paragraph-px: var(--capped-frame-px);
 }
 
 /* Professional Experience Row */

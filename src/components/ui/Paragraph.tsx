@@ -1,7 +1,7 @@
 import { ScrollReveal } from "@/components/layout/ScrollNet";
 import { AccentStack } from "@/components/ui/AccentText";
 
-// Body text for every page; Magra at text-paragraph (24 px of the frame, floored at 1rem), spaced 22 px of 28 from whatever precedes it
+// Body text for every page; Magra at text-paragraph (24 px of the frame, or of the capped frame inside about-scale, floored at 1rem), spaced 22 px of 28 from whatever precedes it
 // Accents are bold only here; AccentText itself keeps the weight around it
 // reveal : inside a ScrollNet, the paragraph is its own ScrollReveal, hidden until the scroll first brings it to the line, then rising in (reveal-rise), like the Education paragraphs
 export function Paragraph({ reveal = false, children }: { reveal?: boolean; children: React.ReactNode }) {
