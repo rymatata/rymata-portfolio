@@ -36,11 +36,12 @@ export function HeadshotNet({ className }: { className: string }) {
     // size-full : A canvas doesn't stretch to its insets like a div, it would size to its pixel buffer instead
     // morph-gather:opacity-0 : Hidden through the morph's gather, while the photo still rises in over the points gathered behind it
     // morph:transition-none : Shows at once as the spread starts, its points still behind the photo, rather than fading in as they spread
+    // reveal-after leave:opacity-0 leave:scroll-leave : Through a scroll leave, fades out on the leave's timing as its band's second beat, since it spread after the photo rose, so it goes first and the photo follows
     return (
         <canvas
             ref={canvasRef}
             aria-hidden
-            className={`${className} pointer-events-none size-full text-parallax-net-about transition-opacity duration-500 ease-in-out motion-reduce:transition-none morph-gather:opacity-0 morph:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
+            className={`${className} pointer-events-none size-full text-parallax-net-about transition-opacity duration-500 ease-in-out motion-reduce:transition-none morph-gather:opacity-0 morph:transition-none reveal-after leave:opacity-0 leave:scroll-leave ${ready ? "opacity-100" : "opacity-0"}`}
         />
     );
 }

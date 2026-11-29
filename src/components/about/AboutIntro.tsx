@@ -4,8 +4,9 @@ import { AccentText } from "@/components/ui/AccentText";
 import { Paragraph } from "@/components/ui/Paragraph";
 
 // First About section: the headshot over its net, then the introduction
-// Net morph: the introduction waits hidden until the headshot net has spread out, then rises in as one block (reveal-rise); outside a morph it never hides
+// Net morph: the introduction waits hidden until the headshot net has spread out, then rises in as one block (reveal-rise); outside a morph it never waits hidden
 // The wrapper takes over the first paragraph's top gap (mt-paragraph, in em of text-paragraph), so the layout is the same as without it
+// Scroll leave: the introduction is one step of the exit (data-leave-part), sinking back out as one block before the headshot leaves above it
 export function AboutIntro() {
     return (
         <AboutSection
@@ -13,7 +14,10 @@ export function AboutIntro() {
             className="text-center"
         >
             <Headshot />
-            <div className="mt-paragraph text-paragraph reveal-rise">
+            <div
+                data-leave-part
+                className="mt-paragraph text-paragraph reveal-rise"
+            >
                 <Paragraph>
                     Hey there! My name is Ryland Mata, and I am a <AccentText>full-stack developer</AccentText> with
                     <AccentText> data analysis</AccentText> experience.

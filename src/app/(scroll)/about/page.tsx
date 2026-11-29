@@ -11,10 +11,11 @@ import { aboutSections } from "@/lib/data/about";
 // about-scale : paragraph text inside reads the capped frame px, so, like every other About size, it stops growing once the column reaches max-content-width in globals.css
 // overflow-x-clip : a piece waiting to slide in from the right, like the Education degree, sits past the column's edge, which on narrow windows would widen the page;
 //   clip, unlike hidden, makes no scroll container, so the page still scrolls as one and nothing escapes vertically
+// leave:pointer-events-none : through a scroll leave, the fading content takes no pointer, so no logo or spotlight lights back up on the way out; the SideNav outside it stays live, so About can still cancel the exit
 export default function AboutPage() {
     return (
         <ScrollNet sections={aboutSections}>
-            <main className="about-scale overflow-x-clip px-4 py-about">
+            <main className="about-scale overflow-x-clip px-4 py-about leave:pointer-events-none">
                 <h1 className="sr-only">About</h1>
                 <div className="mx-auto w-about">
                     <AboutIntro />

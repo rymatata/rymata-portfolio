@@ -10,6 +10,9 @@
 @custom-variant morph (&:where([data-morph] *));
 @custom-variant morph-gather (&:where([data-morph="gather"] *));
 
+/* Scroll leave out of About; lib/scroll-leave.ts sets data-leave on <html> as a NavLink click starts the page's exit, and lifts it once the page unmounts or the exit is cancelled */
+@custom-variant leave (&:where([data-leave] *));
+
 :root {
     /* Base Colors */
     --white: #FFFFFF;
@@ -150,6 +153,17 @@
     --scroll-reveal-distance:            2rem;
     --scroll-reveal-stagger:             400ms;
     --scroll-reveal-experience-distance: 0.5rem;
+
+    /* Scroll Leave */
+    /** Leaving About through the SideNav: every piece in view plays its scroll reveal back, fading out as it returns to where it waited, before the route changes; the next page then comes in as usual **/
+    /** Duration, Ease : one piece's way out; the ease is scroll-reveal-ease reversed in time (each control point mirrored through the curve's center), so a piece leaves along the path it came in on **/
+    /** Stagger : delay per part, counted from the bottom of the window up, so the parts lowest in view leave first and the first to have revealed leaves last **/
+    /** Beat : how long a part's first-beat pieces wait on its second-beat ones (reveal-after), as an Experience entry's divider waits on its heading and highlights, the reverse of how they came in **/
+    /** Parts out of view hide with no stagger, and the route changes as soon as the last part in view is gone, timed by the browser from these knobs **/
+    --scroll-leave-duration: 500ms;
+    --scroll-leave-ease:     cubic-bezier(0.32, 0, 0.67, 0);
+    --scroll-leave-stagger:  100ms;
+    --scroll-leave-beat:     200ms;
 
     /* Net Morph */
     /** Leaving Home, Projects, or Resume for About: the route net gathers into the headshot photo as the photo rises in over it, then the headshot net spreads out from behind the photo; the rest of About reveals once the spread ends **/
@@ -504,14 +518,29 @@
     initial-value: 0s;
 }
 
+/* Scroll Leave Timing */
+/** One piece's way out of a scroll leave, on the Scroll Leave knobs in :root; scroll-reveal switches to it under data-leave, and pieces outside scroll-reveal, like the headshot net, take it through the leave: variant **/
+/** Delay : the part's step (--leave-step, written on each part in view by lib/scroll-leave.ts and inherited by its pieces) times the stagger, plus the piece's beat (--leave-wait) **/
+/** Both unregistered, so they inherit from the part down to its pieces; a piece outside any part in view reads 0 for both and leaves at once **/
+@utility scroll-leave {
+    transition-duration: var(--scroll-leave-duration);
+    transition-timing-function: var(--scroll-leave-ease);
+    transition-delay: calc(var(--leave-step, 0) * var(--scroll-leave-stagger) + var(--leave-wait, 0s));
+}
+
 /* Scroll Reveal */
 /** One transition for every entrance and every ScrollNet point, so a part's entrance and its point's change always share one clock; knobs live in :root **/
+/** Through a scroll leave the same transition runs on the leave's timing instead, so every entrance plays back on the faster Scroll Leave knobs **/
 /** Under reduced motion every change lands at once; the entrances never hide then, so only the points switch **/
 @utility scroll-reveal {
     transition-property: opacity, translate;
     transition-duration: var(--scroll-reveal-duration);
     transition-timing-function: var(--scroll-reveal-ease);
     transition-delay: calc(var(--scroll-reveal-delay) + var(--reveal-wait));
+
+    &:where([data-leave] *) {
+        @apply scroll-leave;
+    }
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
@@ -521,6 +550,7 @@
 /* Scroll Reveal Entrances */
 /** Each hides its piece while the piece or an ancestor is a ScrollReveal the scroll hasn't reached (data-hidden), then eases it into place on scroll-reveal's clock as the attribute drops **/
 /** Each also hides through a net morph (data-morph), so a piece outside any ScrollReveal, like the About intro or its ScrollNet, waits for the headshot net to spread, then enters as the morph ends; parts are already held by data-hidden then **/
+/** And through a scroll leave (data-leave), so every piece goes back to where it waited, playing its entrance in reverse on scroll-reveal's leave timing **/
 /** Hidden by opacity and an offset alone, so screen readers and find-in-page still reach it; motion-safe only, so reduced motion never hides it **/
 /** Without JavaScript nothing drops the attribute, so the root layout's noscript style shows every piece wearing one of these **/
 /** Rise : waits below its place; every About title, the About intro, and every Education paragraph, Experience divider, and Technical Skills category **/
@@ -528,7 +558,7 @@
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *, [data-leave] *) {
             opacity: 0;
             translate: 0 var(--scroll-reveal-distance);
         }
@@ -540,7 +570,7 @@
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *, [data-leave] *) {
             opacity: 0;
             translate: calc(-1 * var(--reveal-slide, var(--scroll-reveal-distance))) 0;
         }
@@ -552,7 +582,7 @@
     @apply scroll-reveal;
 
     @media (prefers-reduced-motion: no-preference) {
-        &:where([data-hidden], [data-hidden] *, [data-morph] *) {
+        &:where([data-hidden], [data-hidden] *, [data-morph] *, [data-leave] *) {
             opacity: 0;
             translate: var(--reveal-slide, var(--scroll-reveal-distance)) 0;
         }
@@ -560,8 +590,31 @@
 }
 
 /** Second Beat : holds an entrance back by the stagger, so it starts after the rest of its part; a variable scroll-reveal adds in, so it never competes with another transition-delay **/
+/** Through a scroll leave the beats swap: a second-beat piece leaves at once (--leave-wait 0), while its part's first-beat pieces wait the Scroll Leave beat (the components rule below) **/
 @utility reveal-after {
     --reveal-wait: var(--scroll-reveal-stagger);
+    --leave-wait: 0s;
+}
+
+/* Scroll Leave Beat */
+/** A part holding a second-beat piece hands every piece inside it the Scroll Leave beat, so its first-beat pieces leave after the second-beat ones, the reverse of how they came in **/
+/** Found by :has, so any part using reveal-after gets it from its markup alone; in components, so reveal-after's 0s, a utility, outranks it on the second-beat pieces themselves **/
+@layer components {
+    [data-leave-part]:has(.reveal-after) {
+        --leave-wait: var(--scroll-leave-beat);
+    }
+}
+
+/** Leave Rise : leaves as a rise came in, sinking out on scroll-reveal's leave timing, but never hides otherwise; the About headshot photo, whose morph entrance (animate-morph-rise) a reveal-rise would hold hidden **/
+@utility leave-rise {
+    @apply scroll-reveal;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:where([data-leave] *) {
+            opacity: 0;
+            translate: 0 var(--scroll-reveal-distance);
+        }
+    }
 }
 
 /** Experience Slide : sets the slide distance for every From Left and From Right piece inside it, so an Experience entry's columns travel the Experience Distance **/

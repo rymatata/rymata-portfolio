@@ -29,7 +29,7 @@ export type SplitEffect = keyof typeof effects;
 // Letters inherit the surrounding color, so the host sets it, like the name pill's and the section titles' text-white; the fade's accent crossfades into it
 // Screen readers get one plain copy and skip the letters, which they would otherwise name one by one, as "E d u c a t i o n"
 // Keyed by its text, so new text remounts every letter and restarts the animation, even mid-way
-//* Plays once on mount, or once its ScrollReveal reveals; a part never hides again during a visit, so a title never replays while the page stays open
+//* Plays once on mount, or once its ScrollReveal reveals; a part never goes back to data-hidden during a visit (a scroll leave only fades it out, and a cancel fades it back in), so a title never replays while the page stays open
 //* A host that wants nothing on first paint renders its plain text until the text changes
 export function SplitText({ text, effect }: { text: string; effect: SplitEffect }) {
     const { fromCenter, accent, letter } = effects[effect];

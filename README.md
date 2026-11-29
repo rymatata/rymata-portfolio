@@ -68,10 +68,11 @@ rymata-portfolio/
 │   │   ├── layout/                             # Persistent components: SideNav, RouteBackground, ParallaxNet (route net), IntroGate (ends the first-load intro), ScrollNet (site scrollbar for scrolling pages)
 │   │   │                                       #   RouteBackground starts the net morph into About as the route changes
 │   │   │                                       #   ScrollNet's ScrollSection is each section's jump target; its ScrollReveal holds a part hidden until the scroll reaches it
+│   │   │                                       #   NavLink holds a click while a ScrollNet page plays its exit: every part in view leaves in reverse reveal order, then the route changes
 │   │   ├── ui/                                 # Shared primitives: AccentText, BannerText, Paragraph, SplitText (letter-by-letter flip or fade), Spotlight, Tilt, etc.
 │   │   │                                       #   BannerExit slides the corner banner out its side as its page unmounts, and back in on each return
 │   │   ├── contact/                            # ContactForm (client: react-hook-form + zod)
-│   │   ├── about/                              # About sections, ExperienceEntry, SkillCategoryEntry, and Headshot + HeadshotNet (where the net morph lands)
+│   │   ├── about/                              # About sections, ExperienceEntry, SkillCategoryEntry, and Headshot + HeadshotNet (where the net morph lands; on the scroll exit the net fades, then the photo sinks out)
 │   │   └── home/  projects/  resume/           # Page-specific components
 │   │
 │   └── lib/
@@ -80,6 +81,7 @@ rymata-portfolio/
 │       ├── net-morph.ts                        # Net morph from Home, Projects, or Resume into About: gather and spread clocks, and the headshot anchor
 │       ├── banner-exit.ts                      # A corner banner's copy sliding back out its side as its page unmounts
 │       ├── scroll-net.ts                       # ScrollNet's column layout, drift, and dot shading, plus its noscript fallback
+│       ├── scroll-leave.ts                     # Scroll exit out of a ScrollNet page: data-leave gate, each part in view's step, and the held NavLink navigation (tokens in globals.css)
 │       ├── schemas/contact.ts                  # Zod schema shared by ContactForm and actions.ts
 │       ├── parallax-net/                       # Vanta NET in raw WebGL2: shaders and gpu (painter shared by both renderers)
 │       │                                       #   3D route background (per-variant NET/CAMERA in scene.ts): scene, motion (shared by every variant), renderer

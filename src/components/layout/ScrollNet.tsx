@@ -1,7 +1,8 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScrollSpy, type RevealOnScroll } from "@/lib/hooks/useScrollSpy";
 import { SCROLL_NET, SCROLL_NET_SHADE, scrollNetLayout, type ScrollNetLayout, type ScrollNetSection } from "@/lib/scroll-net";
+import { mountLeave } from "@/lib/scroll-leave";
 
 // The page's sections, which each ScrollSection reads for its label, and the spy's reveal, which each ScrollReveal hands its element to
 const ScrollNetContext = createContext<{ sections: readonly ScrollNetSection[]; reveal: RevealOnScroll } | null>(null);
@@ -39,9 +40,14 @@ function createGate(): Gate {
 // Wraps the page, so each ScrollReveal inside it stays hidden until the scroll first brings it to the same line that lights the points; every entrance and every point's change share scroll-reveal's clock
 // Each point links to its section: a click glides there through html's scroll-behavior and moves focus into it, leaving the URL as it is
 // Net morph: the column waits hidden until the headshot net has spread out, then slides in from the window's left edge (reveal-from-left); invisible meanwhile, so its hidden points take no clicks
+// Scroll leave: marks its page as one with an exit, so a NavLink click first fades the page's content out in reverse reveal order (lib/scroll-leave.ts)
+//   The column slides back out to the left with the exit's first step, taking no clicks meanwhile
 //* sections must keep one identity across renders, like the page data it comes from
 export function ScrollNet({ sections, children }: { sections: readonly ScrollNetSection[]; children: React.ReactNode }) {
     const { current, reveal } = useScrollSpy(sections);
+
+    // A layout effect, so its cleanup lifts an exit's data-leave in the same commit that removes the page, as Back or Forward leave mid-exit, before the next page paints
+    useLayoutEffect(() => mountLeave(), []);
     const svgRef = useRef<SVGSVGElement>(null);
     const shadeId = useId();
     const { width, top, spacing } = scrollNetLayout(sections.length);
@@ -63,7 +69,7 @@ export function ScrollNet({ sections, children }: { sections: readonly ScrollNet
             {/* Centered by inset-y-0 and my-auto rather than a translate, leaving translate to its entrance */}
             <nav
                 aria-label="Sections"
-                className="fixed inset-y-0 left-scroll-net z-10 my-auto h-scroll-net reveal-from-left morph:invisible"
+                className="fixed inset-y-0 left-scroll-net z-10 my-auto h-scroll-net reveal-from-left morph:invisible leave:pointer-events-none"
                 style={{ aspectRatio: `${width} / ${height}` }}
             >
                 {/* Drawn in text-scroll-net: the lines stroke it and the shading scales it */}
@@ -182,6 +188,7 @@ export function ScrollSection({ id, className = "", children, ...props }: React.
 //   Finished is read from the browser, not computed: once revealed, the part waits on every finite animation and transition inside it, so any title length or retuned token stays exact
 //   Infinite ones, like the title's accent clock, never finish, so they're left out; under reduced motion nothing finite runs, and the gate opens at once
 // Any other part inside a ScrollSection passes its reveal through the gate, so it shows the moment both the scroll and its section's lead allow
+// Each part is one step of the page's exit (data-leave-part): once revealed and in view, it leaves in the reverse order it came in, its own pieces played back on the Scroll Leave knobs
 export function ScrollReveal({ as: Tag = "div", lead = false, className, children }: {
     as?: "div" | "li" | "p"; lead?: boolean; className?: string; children: React.ReactNode;
 }) {
@@ -218,6 +225,7 @@ export function ScrollReveal({ as: Tag = "div", lead = false, className, childre
         <Tag
             ref={watch}
             data-hidden={context && !revealed ? "" : undefined}
+            data-leave-part={context ? "" : undefined}
             className={className}
         >
             {children}

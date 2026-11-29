@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { morphing, subscribeMorph } from "@/lib/net-morph";
+import { leaving, subscribeLeave } from "@/lib/scroll-leave";
 
 // Hands one ScrollReveal part to the spy: onReveal runs once, on the first frame its top has risen to the trigger line or the page can't scroll any further; returns the cleanup
 export type RevealOnScroll = (element: Element, onReveal: () => void) => () => void;
@@ -9,7 +10,9 @@ export type RevealOnScroll = (element: Element, onReveal: () => void) => () => v
 //   reveal: registers a part; each measure reveals every waiting part whose top has risen to the same line, or all of them once the page can't scroll any further, so a short final part still shows
 //     A part leaves the spy as it reveals, so one revealed once stays revealed for the visit, and the parts already shown cost nothing to measure
 //     Held through a net morph, so nothing reveals until the headshot net has spread out, however far the window reaches
-// Measured at most once a frame: on scroll, on resize, whenever the page's height changes, as late fonts and images push the sections down, whenever a part registers, and as a net morph changes phase or ends
+//     Held through a scroll leave too, so scrolling while the page fades out reveals nothing new
+// Measured at most once a frame: on scroll, on resize, whenever the page's height changes, as late fonts and images push the sections down, whenever a part registers,
+//   as a net morph changes phase or ends, and as a scroll leave starts or is cancelled
 // State is only set inside those frames, never during the effect itself
 //* sections must keep one identity across renders, like the page data it comes from; a new array every render would restart the spy
 export function useScrollSpy(sections: readonly { id: string }[]): { current: number; reveal: RevealOnScroll } {
@@ -46,8 +49,8 @@ export function useScrollSpy(sections: readonly { id: string }[]): { current: nu
             if (atEnd) next = elements.length - 1;
             setCurrent(next);
 
-            // Waits out a net morph; its end measures again at once
-            if (morphing()) return;
+            // Waits out a net morph or a scroll leave; the morph's end, or the leave's cancel, measures again at once
+            if (morphing() || leaving()) return;
 
             // Same line and same end as the sections; each reveal only queues its part's render, so every read here stays on the one layout
             for (const [element, onReveal] of parts) {
@@ -68,6 +71,7 @@ export function useScrollSpy(sections: readonly { id: string }[]): { current: nu
         window.addEventListener("scroll", requestMeasure, { passive: true });
         window.addEventListener("resize", requestMeasure, { passive: true });
         const unsubscribeMorph = subscribeMorph(requestMeasure);
+        const unsubscribeLeave = subscribeLeave(requestMeasure);
 
         return () => {
             request.current = () => {};
@@ -75,6 +79,7 @@ export function useScrollSpy(sections: readonly { id: string }[]): { current: nu
             window.removeEventListener("scroll", requestMeasure);
             window.removeEventListener("resize", requestMeasure);
             unsubscribeMorph();
+            unsubscribeLeave();
             cancelAnimationFrame(frameId);
         };
     }, [sections]);
